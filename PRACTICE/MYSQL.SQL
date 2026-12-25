@@ -1,184 +1,79 @@
--- 1. DATABASE COMMANDS (DDL)
-SHOW DATABASES;
-CREATE DATABASE IF NOT EXISTS agricyle_db;
-USE agricyle_db;
--- DROP DATABASE agricyle_db; -- Warning: Deletes entire database
+-- Task 1: Create and use the cricket_league database
+CREATE DATABASE cricket_league;
+USE cricket_league;
 
-
--- 2. TABLE CREATION & CONSTRAINTS (DDL)
-CREATE TABLE IF NOT EXISTS buyers (
-    buyer_id INT PRIMARY KEY AUTO_INCREMENT,
-    buyer_name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    city VARCHAR(50) DEFAULT 'Pune',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+-- Task 2: Create the teams table with primary key and auto-increment
+CREATE TABLE teams (
+    team_id INT PRIMARY KEY AUTO_INCREMENT,
+    team_name VARCHAR(30) NOT NULL,
+    city VARCHAR(20)
 );
 
-CREATE TABLE IF NOT EXISTS waste (
-    waste_id INT PRIMARY KEY AUTO_INCREMENT,
-    crop_name VARCHAR(100) NOT NULL,
-    price_per_kg DECIMAL(10, 2) CHECK (price_per_kg > 0),
-    quantity_kg INT NOT NULL,
-    distance INT NOT NULL,
-    status ENUM('Available', 'Sold', 'Pending') DEFAULT 'Available'
+-- Task 3: Create the players table with role and runs CHECK constraints
+CREATE TABLE players (
+    player_id INT PRIMARY KEY,
+    player_name VARCHAR(50) NOT NULL,
+    role VARCHAR(15) CHECK (role IN ('Batsman', 'Bowler', 'All-Rounder', 'Wicketkeeper')),
+    runs INT CHECK (runs >= 0),
+    matches INT,
+    team_id INT
 );
 
-CREATE TABLE IF NOT EXISTS orders (
-    order_id INT PRIMARY KEY AUTO_INCREMENT,
-    buyer_id INT,
-    waste_id INT,
-    order_quantity INT NOT NULL,
-    total_price DECIMAL(10, 2) NOT NULL,
-    order_status VARCHAR(50) DEFAULT 'In Progress',
-    order_date DATE DEFAULT (CURRENT_DATE),
-    FOREIGN KEY (buyer_id) REFERENCES buyers(buyer_id) ON DELETE CASCADE,
-    FOREIGN KEY (waste_id) REFERENCES waste(waste_id) ON DELETE CASCADE
-);
-
--- Inspect table structure
-SHOW TABLES;
-DESCRIBE buyers;
-
-
--- 3. ALTER & DROP TABLE COMMANDS (DDL)
-ALTER TABLE buyers ADD COLUMN phone VARCHAR(15);
-ALTER TABLE buyers MODIFY COLUMN phone VARCHAR(20);
-ALTER TABLE buyers RENAME COLUMN phone TO contact_no;
-ALTER TABLE buyers DROP COLUMN contact_no;
-
--- TRUNCATE TABLE orders; -- Clears all rows, keeps table structure
--- DROP TABLE orders;     -- Deletes table completely
-
-
-
--- 4. INSERT DATA (DML - CREATE)
-INSERT INTO buyers (buyer_name, email, city)
-VALUES ('Green Earth', 'contact@greenearth.com', 'Pune');
-
-INSERT INTO buyers (buyer_name, email, city)
+-- Task 4: Insert two teams into the teams table
+INSERT INTO team (team_name, city)
 VALUES 
-    ('Eco Farms', 'info@ecofarms.com', 'Mumbai'),
-    ('AgriTech Solutions', 'hello@agritech.in', 'Nashik'),
-    ('BioFuel Corp', 'support@biofuel.com', 'Pune');
+    ('Mumbai Indians', 'Mumbai'),
+    ('Chennai Super Kings', 'Chennai');
 
-INSERT INTO waste (crop_name, price_per_kg, quantity_kg, distance, status)
-VALUES 
-    ('Rice Straw', 4.00, 500, 8, 'Available'),
-    ('Corn Stalks', 3.00, 300, 14, 'Available'),
-    ('Rice Husk', 5.00, 450, 20, 'Available'),
-    ('Sugarcane Bagasse', 6.50, 800, 35, 'Sold');
+-- Task 5: Insert four players into the players table
+INSERT INTO players (player_id, player_name, role, runs, matches, team_id)
+VALUES
+    (101, 'Rohit Sharma', 'Batsman', 6500, 250, 1),
+    (102, 'Jasprit Bumrah', 'Bowler', 60, 130, 1),
+    (103, 'MS Dhoni', 'Wicketkeeper', 5200, 260, 2),
+    (104, 'Rishabh Pant', 'Wicketkeeper', 3200, 110, NULL);
 
-INSERT INTO orders (buyer_id, waste_id, order_quantity, total_price, order_status)
-VALUES 
-    (1, 1, 100, 400.00, 'In Progress'),
-    (1, 2, 50, 150.00, 'Delivered'),
-    (2, 3, 200, 1000.00, 'In Progress');
+-- Task 6: Add strike_rate column and update Rohit Sharma's strike rate to 131
+ALTER TABLE players
+ADD COLUMN strike_rate FLOAT;
 
+UPDATE players
+SET strike_rate = 131
+WHERE player_id = 101;
 
+-- Task 7: Filter non-bowlers with 3000 to 7000 runs sorted highest to lowest
+SELECT player_name, role, runs
+FROM players
+WHERE role <> 'Bowler'
+  AND runs BETWEEN 3000 AND 7000
+ORDER BY runs DESC;
 
--- 5. SELECT, FILTERING & OPERATORS (DQL - READ)
+-- Task 8: Find players whose name starts with 'R' and have no team
+SELECT *
+FROM players
+WHERE player_name LIKE 'R%'
+  AND team_id IS NULL;
 
--- Select all columns or specific columns
-SELECT * FROM waste;
-SELECT crop_name, price_per_kg, distance FROM waste;
+-- Task 9: Display uppercase player names and the first 3 letters of their role
+SELECT UPPER(player_name) AS upper_name,
+       LEFT(role, 3) AS short_role
+FROM players;
 
--- Distinct values
-SELECT DISTINCT city FROM buyers;
+-- Task 10: Show roles with total runs greater than 5000
+SELECT role, SUM(runs) AS total_runs
+FROM players
+GROUP BY role
+HAVING SUM(runs) > 5000;
 
--- WHERE with Comparison & Logical Operators (AND, OR, NOT)
-SELECT * FROM waste WHERE status = 'Available' AND distance <= 25;
-SELECT * FROM buyers WHERE city = 'Pune' OR city = 'Mumbai';
-SELECT * FROM waste WHERE NOT status = 'Sold';
+-- Task 11: Display player name, role, and team name for assigned players
+SELECT p.player_name, p.role, t.team_name
+FROM players p
+INNER JOIN teams t ON p.team_id = t.team_id;
 
--- IN, BETWEEN, IS NULL
-SELECT * FROM buyers WHERE city IN ('Pune', 'Nashik');
-SELECT * FROM waste WHERE price_per_kg BETWEEN 3.00 AND 5.00;
-SELECT * FROM buyers WHERE email IS NOT NULL;
+-- Task 12: Display all players with their team name including unassigned players
+SELECT p.player_name, p.runs, t.team_name
+FROM players p
+LEFT JOIN teams t ON p.team_id = t.team_id;
 
--- Pattern Matching with LIKE (% = any characters, _ = single character)
-SELECT * FROM waste WHERE crop_name LIKE 'Rice%';
-SELECT * FROM buyers WHERE buyer_name LIKE '%Farms%';
-
-
-
--- 6. SORTING & PAGINATION
-SELECT * FROM waste ORDER BY distance ASC;
-SELECT * FROM waste ORDER BY price_per_kg DESC;
-SELECT * FROM waste WHERE status = 'Available' ORDER BY distance ASC LIMIT 2;
-SELECT * FROM waste LIMIT 2 OFFSET 1;
-
-
-
--- 7. UPDATE & DELETE (DML)
-UPDATE waste 
-SET price_per_kg = 4.50, status = 'Available' 
-WHERE waste_id = 1;
-
-DELETE FROM orders WHERE order_id = 3;
-
-
--- 8. AGGREGATE FUNCTIONS, GROUP BY & HAVING
-SELECT 
-    COUNT(*) AS total_listings,
-    SUM(quantity_kg) AS total_stock_kg,
-    AVG(price_per_kg) AS avg_price,
-    MIN(distance) AS nearest_km,
-    MAX(distance) AS farthest_km
-FROM waste;
-
--- Group by status and filter groups using HAVING
-SELECT status, COUNT(*) AS item_count, SUM(quantity_kg) AS total_qty
-FROM waste
-GROUP BY status
-HAVING SUM(quantity_kg) > 400;
-
-
--- 9. JOINS (COMBINING MULTIPLE TABLES)
--- INNER JOIN: Only matching records in both tables
-SELECT 
-    o.order_id,
-    b.buyer_name,
-    w.crop_name,
-    o.order_quantity,
-    o.total_price,
-    o.order_status
-FROM orders o
-INNER JOIN buyers b ON o.buyer_id = b.buyer_id
-INNER JOIN waste w ON o.waste_id = w.waste_id;
-
--- LEFT JOIN: All buyers, even if they have no orders
-SELECT b.buyer_name, o.order_id, o.total_price
-FROM buyers b
-LEFT JOIN orders o ON b.buyer_id = o.buyer_id;
-
--- RIGHT JOIN: All orders and matching buyer details
-SELECT b.buyer_name, o.order_id, o.total_price
-FROM buyers b
-RIGHT JOIN orders o ON b.buyer_id = o.buyer_id;
-
-
--- 10. SUBQUERIES, VIEWS & INDEXES
--- Subquery: Waste items priced above average
-SELECT crop_name, price_per_kg
-FROM waste
-WHERE price_per_kg > (SELECT AVG(price_per_kg) FROM waste);
-
--- Create a Virtual View
-CREATE OR REPLACE VIEW available_nearby_waste AS
-SELECT waste_id, crop_name, price_per_kg, distance
-FROM waste
-WHERE status = 'Available' AND distance <= 25;
-
-SELECT * FROM available_nearby_waste;
-
--- Create an Index for faster lookups
-CREATE INDEX idx_waste_status ON waste(status);
-
-
-
--- 11. TRANSACTIONS (ACID CONTROL)
-START TRANSACTION;
-UPDATE waste SET quantity_kg = quantity_kg - 50 WHERE waste_id = 1;
-INSERT INTO orders (buyer_id, waste_id, order_quantity, total_price) VALUES (1, 1, 50, 225.00);
-COMMIT;    -- Save changes permanently
--- ROLLBACK; -- Undo changes if something goes wrong
+DROP DATABASE IF EXISTS cricket_league;
+DROP TABLE players, teams;
